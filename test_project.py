@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """프로젝트의 데이터 정제 규칙과 13주차에 수정한 버그를 지키는 테스트."""
+import csv
+
 import config
-from main import 정제
+from main import 정제, 묶기, 내보내기
 
 
 def 설정():
@@ -53,3 +55,42 @@ def test_쉼표가_있는_금액도_정수로_변환한다():
     assert 남김 == [("2026-03-01", "식비", 35366)]
     assert sum(버림.values()) == 0
 
+
+
+def test_분류별_분석결과를_CSV로_저장한다(tmp_path):
+    묶음 = {
+        "교통": [3000, 2, 2000],
+        "식비": [5000, 3, 2500],
+    }
+    경로 = tmp_path / "output" / "분석결과.csv"
+
+    내보내기(묶음, str(경로), "원")
+
+    with 경로.open(encoding="utf-8-sig", newline="") as f:
+        결과 = list(csv.DictReader(f))
+
+    assert 결과 == [
+        {"분류": "식비", "합계": "5000", "건수": "3", "최댓값": "2500", "단위": "원"},
+        {"분류": "교통", "합계": "3000", "건수": "2", "최댓값": "2000", "단위": "원"},
+    ]
+
+
+def test_분석결과가_없어도_헤더가_있는_CSV를_저장한다(tmp_path):
+    경로 = tmp_path / "빈결과.csv"
+
+    내보내기({}, str(경로), "원")
+
+    with 경로.open(encoding="utf-8-sig", newline="") as f:
+        reader = csv.reader(f)
+        assert next(reader) == ["분류", "합계", "건수", "최댓값", "단위"]
+        assert list(reader) == []
+
+
+def test_묶기_결과를_내보내기_전에_정확히_집계한다():
+    남김 = [
+        ("2026-03-01", "식비", 1200),
+        ("2026-03-02", "교통", 800),
+        ("2026-03-03", "식비", 3000),
+    ]
+
+    assert 묶기(남김) == {"식비": [4200, 2, 3000], "교통": [800, 1, 800]}

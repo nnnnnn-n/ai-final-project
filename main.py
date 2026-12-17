@@ -9,6 +9,7 @@
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+import os
 
 import config
 
@@ -90,6 +91,30 @@ def 분석하고_출력하기(남김, 설정):
     else:
         print("전체 평균: 분석할 행이 없습니다")
 
+    return 묶음
+
+
+def 내보내기(묶음, 경로, 단위=""):
+    """분류별 합계·건수·최댓값을 CSV 파일로 저장한다."""
+    폴더 = os.path.dirname(경로)
+    if 폴더:
+        os.makedirs(폴더, exist_ok=True)
+
+    with open(경로, "w", newline="", encoding="utf-8-sig") as f:
+        필드 = ["분류", "합계", "건수", "최댓값", "단위"]
+        writer = csv.DictWriter(f, fieldnames=필드)
+        writer.writeheader()
+
+        for 분류 in sorted(묶음, key=lambda k: -묶음[k][0]):
+            합계, 건수, 최댓값 = 묶음[분류]
+            writer.writerow({
+                "분류": 분류,
+                "합계": 합계,
+                "건수": 건수,
+                "최댓값": 최댓값,
+                "단위": 단위,
+            })
+
 
 def main():
     설정 = config.설정()
@@ -104,7 +129,9 @@ def main():
         sum(버림.values()),
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
-    분석하고_출력하기(남김, 설정)
+    묶음 = 분석하고_출력하기(남김, 설정)
+    내보내기(묶음, 설정["결과파일"], 설정["단위"])
+    print("분석 결과를 CSV 파일로 저장했습니다: %s" % 설정["결과파일"])
 
 
 if __name__ == "__main__":
